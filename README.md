@@ -14,7 +14,7 @@ Node 22.22.3 or later in the 22 line (`.nvmrc`), 24.15 or later in the 24 line, 
 
 ```sh
 npm ci
-npm run dev:server   # port 3000, set PORT to change it for both commands
+npm run dev:server   # port 3000; SERVER_PORT changes it for both commands
 npm run dev:web      # http://localhost:4200
 ```
 
