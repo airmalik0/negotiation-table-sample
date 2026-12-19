@@ -32,6 +32,14 @@ export function isOnGrid({ min, max, step }: Issue, value: number): boolean {
   return value >= min && value <= max && (value - min) % step === 0;
 }
 
+/** Every issue is settled, at a value its range allows. Null stands for a field left empty. */
+export function isLegalPackage(draft: Readonly<Record<IssueId, number | null>>): draft is Terms {
+  return ISSUE_IDS.every((id) => {
+    const value = draft[id];
+    return value !== null && isOnGrid(ISSUES[id], value);
+  });
+}
+
 /** Value of a package to one side: 0 is the worst package on the table, 100 the best. */
 export function scoreTerms(terms: Terms, brief: Brief): number {
   return ISSUE_IDS.reduce((total, id) => {

@@ -1,48 +1,59 @@
 import { PARTIES } from '@negotiation/shared/protocol';
-import type { Party, TableView } from '@negotiation/shared/protocol';
+import type { CreatedTable, Handshake, Party, TableView } from '@negotiation/shared/protocol';
 import type { Brief } from '@negotiation/shared/terms';
+import type { Briefs } from './briefs.ts';
 import { openNegotiation } from './negotiation.ts';
 import type { Negotiation } from './negotiation.ts';
 
-export type Briefs = Readonly<Record<Party, Brief>>;
+interface Seat {
+  readonly brief: Brief;
+  readonly invite: string;
+  /** Token of the client that came in first. The seat is theirs from then on. */
+  readonly holder?: string;
+}
 
 export interface Table {
-  readonly seatTokens: Readonly<Partial<Record<Party, string>>>;
+  readonly seats: Readonly<Record<Party, Seat>>;
   readonly negotiation: Negotiation;
 }
 
-export function emptyTable(): Table {
-  return { seatTokens: {}, negotiation: openNegotiation() };
+export function createTable(briefs: Briefs, invites: CreatedTable['invites']): Table {
+  return {
+    seats: {
+      buyer: { brief: briefs.buyer, invite: invites.buyer },
+      seller: { brief: briefs.seller, invite: invites.seller },
+    },
+    negotiation: openNegotiation(),
+  };
 }
 
-/** Returns the seat this token already holds, or the first free one, or null when both are taken. */
-export function takeSeat(table: Table, token: string): { table: Table; party: Party } | null {
-  const held = PARTIES.find((party) => table.seatTokens[party] === token);
-  if (held) return { table, party: held };
+/** Seats a client by invitation. Null if the invitation is wrong or already used by another. */
+export function takeSeat(
+  table: Table,
+  { invite, seatToken }: Pick<Handshake, 'invite' | 'seatToken'>,
+): { table: Table; party: Party } | null {
+  const party = PARTIES.find((candidate) => table.seats[candidate].invite === invite);
+  if (!party) return null;
 
-  const free = PARTIES.find((party) => table.seatTokens[party] === undefined);
-  if (!free) return null;
+  const seat = table.seats[party];
+  if (seat.holder === seatToken) return { table, party };
+  if (seat.holder !== undefined) return null;
   return {
-    table: { ...table, seatTokens: { ...table.seatTokens, [free]: token } },
-    party: free,
+    table: { ...table, seats: { ...table.seats, [party]: { ...seat, holder: seatToken } } },
+    party,
   };
 }
 
 /**
  * The only way table state leaves the server. Fields are listed one by one on purpose: spreading
- * `negotiation` or `briefs` here would send one side's secrets to the other.
+ * the table or a seat here would send out invitations, tokens or the brief of the other side.
  */
-export function viewFor(
-  party: Party,
-  { negotiation }: Table,
-  briefs: Briefs,
-  counterpartOnline: boolean,
-): TableView {
+export function viewFor(party: Party, table: Table, counterpartOnline: boolean): TableView {
   return {
     you: party,
-    brief: briefs[party],
+    brief: table.seats[party].brief,
     counterpartOnline,
-    offers: negotiation.offers,
-    status: negotiation.status,
+    offers: table.negotiation.offers,
+    status: table.negotiation.status,
   };
 }

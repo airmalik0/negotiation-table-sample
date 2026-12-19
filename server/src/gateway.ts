@@ -8,7 +8,6 @@ import type {
 import type { DefaultEventsMap, Server, Socket } from 'socket.io';
 import { otherParty, play } from './domain/negotiation.ts';
 import { takeSeat, viewFor } from './domain/table.ts';
-import type { Briefs } from './domain/table.ts';
 import type { TableStore } from './table-store.ts';
 import { handshakeSchema, moveRequestSchema } from './validation.ts';
 
@@ -25,15 +24,21 @@ export type TableServer = Server<
 >;
 type TableSocket = Socket<ClientToServerEvents, ServerToClientEvents, DefaultEventsMap, Seat>;
 
-export function attachGateway(io: TableServer, store: TableStore, briefs: Briefs): void {
+export function attachGateway(io: TableServer, store: TableStore): void {
   io.use((socket, next) => {
+    // One answer for every reason, so that a refusal does not tell a wrong secret from a table
+    // that does not exist.
+    const refuse = (): void => {
+      next(new Error('refused'));
+    };
     seat(socket).then(
-      (refusal) => {
-        next(refusal && new Error(refusal));
+      (seated) => {
+        if (seated) next();
+        else refuse();
       },
       (error: unknown) => {
         console.error('seating failed', error);
-        next(new Error('unavailable'));
+        refuse();
       },
     );
   });
@@ -60,20 +65,18 @@ export function attachGateway(io: TableServer, store: TableStore, briefs: Briefs
     publish(tableId).catch(logPublishFailure);
   });
 
-  async function seat(
-    socket: TableSocket,
-  ): Promise<'invalid_handshake' | 'table_full' | undefined> {
+  async function seat(socket: TableSocket): Promise<boolean> {
     const handshake = handshakeSchema.safeParse(socket.handshake.auth);
-    if (!handshake.success) return 'invalid_handshake';
+    if (!handshake.success) return false;
 
-    const { tableId, seatToken } = handshake.data;
+    const { tableId, ...credentials } = handshake.data;
     const party = await store.update(tableId, (table) => {
-      const taken = takeSeat(table, seatToken);
+      const taken = takeSeat(table, credentials);
       return { table: taken?.table ?? table, result: taken?.party };
     });
-    if (!party) return 'table_full';
+    if (!party) return false;
     socket.data = { tableId, party };
-    return undefined;
+    return true;
   }
 
   async function handleMove({ tableId, party }: Seat, request: unknown): Promise<MoveResult> {
@@ -88,6 +91,7 @@ export function attachGateway(io: TableServer, store: TableStore, briefs: Briefs
         result: played,
       };
     });
+    if (!outcome) throw new Error('the table of a seated player is gone');
     if (!outcome.ok) return { ok: false, reason: outcome.reason };
     await publish(tableId);
     return { ok: true };
@@ -96,9 +100,10 @@ export function attachGateway(io: TableServer, store: TableStore, briefs: Briefs
   /** Each side gets its own projection in its own room. There is no table-wide broadcast. */
   async function publish(tableId: string): Promise<void> {
     const table = await store.read(tableId);
+    if (!table) return;
     for (const party of PARTIES) {
       const counterpartOnline = io.of('/').adapter.rooms.has(room(tableId, otherParty(party)));
-      io.to(room(tableId, party)).emit('view', viewFor(party, table, briefs, counterpartOnline));
+      io.to(room(tableId, party)).emit('view', viewFor(party, table, counterpartOnline));
     }
   }
 }

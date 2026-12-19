@@ -15,7 +15,8 @@ export const moveRequestSchema = z.strictObject({
   ]),
 }) satisfies z.ZodType<MoveRequest>;
 
-export const handshakeSchema = z.object({
-  tableId: z.string().regex(/^[a-z0-9-]{4,64}$/),
+export const handshakeSchema = z.strictObject({
+  tableId: z.uuid(),
+  invite: z.uuid(),
   seatToken: z.uuid(),
 }) satisfies z.ZodType<Handshake>;

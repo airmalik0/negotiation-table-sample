@@ -1,15 +1,16 @@
 import { createServer } from 'node:http';
 import { Server } from 'socket.io';
-import { SUPPLY_CONTRACT } from './domain/briefs.ts';
 import { attachGateway } from './gateway.ts';
 import type { TableServer } from './gateway.ts';
+import { hostApi } from './host-api.ts';
 import { MemoryTableStore } from './table-store.ts';
 
 const port = Number(process.env.PORT ?? 3000);
-const httpServer = createServer();
+const store = new MemoryTableStore();
+const httpServer = createServer(hostApi(store));
 const io: TableServer = new Server(httpServer, { maxHttpBufferSize: 10_000, serveClient: false });
 
-attachGateway(io, new MemoryTableStore(), SUPPLY_CONTRACT);
+attachGateway(io, store);
 httpServer.listen(port, () => {
   console.log(`Negotiation server listening on port ${String(port)}`);
 });

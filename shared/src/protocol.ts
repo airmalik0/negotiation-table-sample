@@ -38,10 +38,18 @@ export type Rejection =
 
 export type MoveResult = { readonly ok: true } | { readonly ok: false; readonly reason: Rejection };
 
+/** What the host gets back from `POST /api/tables`: one invitation per side. */
+export interface CreatedTable {
+  readonly tableId: string;
+  readonly invites: Readonly<Record<Party, string>>;
+}
+
 /** Sent in the Socket.io handshake, so a seat is settled before any event can arrive. */
 export interface Handshake {
   readonly tableId: string;
-  /** Chosen by the client and kept for the session; presenting it again resumes the same seat. */
+  /** Opens one particular seat, for whoever presents it first. */
+  readonly invite: string;
+  /** Chosen by the client and bound to the seat on first entry; only its owner gets back in. */
   readonly seatToken: string;
 }
 

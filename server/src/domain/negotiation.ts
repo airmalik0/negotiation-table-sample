@@ -1,6 +1,5 @@
 import type { Move, Offer, Party, Rejection, Status } from '@negotiation/shared/protocol';
-import { ISSUE_IDS, ISSUES, isOnGrid } from '@negotiation/shared/terms';
-import type { Terms } from '@negotiation/shared/terms';
+import { isLegalPackage } from '@negotiation/shared/terms';
 
 export interface Negotiation {
   readonly offers: readonly Offer[];
@@ -52,10 +51,6 @@ export function play(negotiation: Negotiation, party: Party, moveId: string, mov
     offers: [...offers, { by: party, terms: move.terms }],
     status: { kind: 'open', turn: otherParty(party) },
   });
-}
-
-function isLegalPackage(terms: Terms): boolean {
-  return ISSUE_IDS.every((id) => isOnGrid(ISSUES[id], terms[id]));
 }
 
 function reject(reason: Rejection): Outcome {
