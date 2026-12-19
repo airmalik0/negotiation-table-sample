@@ -27,9 +27,13 @@ app-concession-chart {
     overflow: visible;
   }
 
+  /* d3-axis sets a font on its groups. */
+  svg g {
+    font-family: inherit;
+  }
+
   svg text {
     fill: var(--ink-soft);
-    font-family: inherit;
     font-size: 0.8125rem;
   }
 
