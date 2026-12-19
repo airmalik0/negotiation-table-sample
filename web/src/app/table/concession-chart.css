@@ -1,0 +1,68 @@
+app-concession-chart {
+  display: block;
+
+  ul {
+    display: flex;
+    gap: 1.25rem;
+    margin: 0.25rem 0 0;
+    padding: 0;
+    color: var(--ink-soft);
+    font-size: 0.875rem;
+    list-style: none;
+  }
+
+  li::before {
+    content: '';
+    display: inline-block;
+    width: 1rem;
+    height: 0.1875rem;
+    margin-right: 0.5rem;
+    background: var(--party);
+    vertical-align: middle;
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+
+  svg text {
+    fill: var(--ink-soft);
+    font-family: inherit;
+    font-size: 0.8125rem;
+  }
+
+  .domain {
+    display: none;
+  }
+
+  .y-axis line {
+    stroke: var(--line);
+  }
+
+  .walk-away line {
+    stroke: var(--ink-soft);
+    stroke-width: 1.5;
+    stroke-dasharray: 6 4;
+  }
+
+  .series path {
+    fill: none;
+    stroke: var(--party);
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+
+  .offers circle {
+    fill: var(--party);
+    stroke: var(--surface);
+    stroke-width: 2;
+  }
+
+  .scores text {
+    fill: var(--ink);
+    font-weight: 600;
+    text-anchor: middle;
+  }
+}

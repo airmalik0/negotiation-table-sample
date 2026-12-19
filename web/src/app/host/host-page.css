@@ -1,0 +1,36 @@
+main {
+  display: grid;
+  justify-items: start;
+  gap: 1.5rem;
+  max-width: 38rem;
+  margin: 0 auto;
+  padding: 5rem 1.5rem 3rem;
+}
+
+h1 {
+  font-size: clamp(1.5rem, 3.5vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+ul {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  padding-left: 0.75rem;
+  border-left: 0.25rem solid var(--party);
+}
+
+a {
+  color: inherit;
+  font-weight: 600;
+}
+
+.error {
+  color: var(--alert);
+}

@@ -1,0 +1,126 @@
+form {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  background: var(--surface);
+  border-radius: 0.5rem;
+}
+
+.issue {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+label {
+  font-weight: 600;
+}
+
+.stake,
+.help {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+.stake {
+  grid-row: 2;
+}
+
+.value {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  min-width: 11rem;
+}
+
+input {
+  width: 6.5rem;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--ink-soft);
+  border-radius: 0.375rem;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--alert);
+}
+
+.track,
+.help {
+  grid-column: 1 / -1;
+}
+
+/* You sit on one side of the line, they sit on the other; the distance is what is left to settle. */
+.track {
+  position: relative;
+  height: 0.25rem;
+  margin: 2rem 1rem 1.75rem;
+  border-radius: 0.125rem;
+  background: var(--line);
+}
+
+.pin {
+  position: absolute;
+  translate: -50% 0;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  line-height: 1rem;
+  transition: left 150ms ease-out;
+}
+
+.pin::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--party);
+  translate: -50% 0;
+}
+
+.yours {
+  bottom: 0.625rem;
+}
+
+.yours::after {
+  top: 1rem;
+}
+
+.theirs {
+  top: 0.625rem;
+}
+
+.theirs::after {
+  bottom: 1rem;
+}
+
+.help {
+  min-height: 1.3125rem;
+}
+
+.error {
+  color: var(--alert);
+}
+
+.score {
+  min-height: 1.5rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pin {
+    transition: none;
+  }
+}

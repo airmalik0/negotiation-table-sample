@@ -1,0 +1,78 @@
+<header>
+  <h1>Supply contract</h1>
+  @if (view(); as view) {
+    <p class="seat" [attr.data-party]="view.you">You are the {{ view.you }}</p>
+  }
+  <p class="link" role="status">{{ linkLabel() }}</p>
+</header>
+
+<main>
+  @if (link() === 'refused') {
+    <section class="state">
+      <p class="headline">This invitation does not open a seat.</p>
+      <p class="hint">
+        The link is incomplete, someone else has used it, or the table has expired after two hours
+        without a move. Ask your host for a new one, or
+        <a routerLink="/">set up a table yourself</a>.
+      </p>
+    </section>
+  } @else if (view(); as view) {
+    <section class="state" aria-label="State of the negotiation">
+      <p class="headline" aria-live="polite">{{ headline() }}</p>
+
+      @if (isOpen()) {
+        @if (!view.counterpartOnline) {
+          <p class="hint">
+            The {{ counterpart() }} is not at the table right now. They come in with their own
+            invitation, which your host has, and will find your moves waiting.
+          </p>
+        }
+        <div class="actions">
+          @if (confirmingExit()) {
+            <p id="exit-question">Walking away ends the negotiation for both sides.</p>
+            <button
+              type="button"
+              class="primary"
+              aria-describedby="exit-question"
+              (click)="play({ type: 'walk_away' })"
+            >
+              Walk away
+            </button>
+            <button type="button" (click)="confirmingExit.set(false)">Keep negotiating</button>
+          } @else {
+            @if (theirLast() && canPlay()) {
+              <button type="button" class="primary" (click)="play({ type: 'accept' })">
+                Accept their offer
+              </button>
+            }
+            <button type="button" (click)="confirmingExit.set(true)">Walk away</button>
+          }
+        </div>
+      }
+      <p class="notice" role="alert">{{ notice() }}</p>
+    </section>
+
+    <div class="columns" [class.closed]="!isOpen()">
+      @if (isOpen()) {
+        <app-offer-form
+          [you]="view.you"
+          [counterpart]="counterpart()"
+          [brief]="view.brief"
+          [yourLast]="yourLast()"
+          [theirLast]="theirLast()"
+          [canSend]="canPlay()"
+          (propose)="play({ type: 'propose', terms: $event })"
+        />
+      }
+      <div class="record">
+        <app-concession-chart
+          [offers]="offers()"
+          [reservation]="view.brief.reservation"
+          [you]="view.you"
+          [counterpart]="counterpart()"
+        />
+        <app-offer-log [offers]="offers()" />
+      </div>
+    </div>
+  }
+</main>

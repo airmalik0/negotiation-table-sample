@@ -1,0 +1,77 @@
+<form [formGroup]="form" (ngSubmit)="submit()" aria-labelledby="offer-title">
+  <h2 id="offer-title">Your next offer</h2>
+
+  @for (id of issueIds; track id) {
+    @let issue = issues[id];
+    <div class="issue">
+      @let invalid = form.controls[id].invalid;
+      <label [for]="id">{{ issue.label }}</label>
+      <p class="stake" [id]="id + '-stake'">
+        {{ brief().weights[id] }} points at stake,
+        {{ brief().prefers[id] === 'min' ? 'lower' : 'higher' }} is better
+      </p>
+      <p class="value">
+        <input
+          type="number"
+          [id]="id"
+          [formControlName]="id"
+          [attr.min]="issue.min"
+          [attr.max]="issue.max"
+          [attr.step]="issue.step"
+          [attr.aria-invalid]="invalid"
+          [attr.aria-describedby]="id + '-stake ' + id + '-help'"
+        />
+        {{ issue.unit }}
+      </p>
+
+      <div class="track" aria-hidden="true">
+        @if (draft(); as draft) {
+          <span
+            class="pin yours"
+            [attr.data-party]="you()"
+            [style.left.%]="position(id, draft[id])"
+          >
+            You
+          </span>
+        }
+        @if (theirLast(); as terms) {
+          <span
+            class="pin theirs"
+            [attr.data-party]="counterpart()"
+            [style.left.%]="position(id, terms[id])"
+          >
+            Them
+          </span>
+        }
+      </div>
+
+      <p class="help" [class.error]="invalid" [id]="id + '-help'">
+        @if (invalid) {
+          Enter {{ issue.min | term: id }} to {{ issue.max | term: id }}, in steps of
+          {{ issue.step }}.
+        } @else if (theirLast(); as terms) {
+          The {{ counterpart() }} wants {{ terms[id] | term: id }}.
+        }
+      </p>
+    </div>
+  }
+
+  <p class="score" [class.error]="isBelowWalkAway()" aria-live="polite">
+    @let worth = score();
+    @if (worth !== null) {
+      Worth {{ worth.toFixed(0) }} of 100 to you.
+      @if (isBelowWalkAway()) {
+        Walking away would serve you better: your walk-away score is {{ brief().reservation }}.
+      } @else {
+        Your walk-away score is {{ brief().reservation }}.
+      }
+    }
+  </p>
+
+  <div class="actions">
+    <button type="submit" class="primary" [disabled]="!canSend() || !draft()">Send offer</button>
+    @if (theirLast(); as terms) {
+      <button type="button" (click)="form.setValue(terms)">Start from their offer</button>
+    }
+  </div>
+</form>

@@ -1,0 +1,34 @@
+<main>
+  <h1>Set up a negotiation</h1>
+  <p>
+    A buyer and a seller settle the price, delivery and warranty of a supply contract. Each side
+    gets a confidential brief, drawn anew for every table.
+  </p>
+  <button type="button" class="primary" [disabled]="pending()" (click)="setUpTable()">
+    Create a table
+  </button>
+
+  <div aria-live="polite">
+    @if (failed()) {
+      <p class="error">The table was not created. Check that the server is running, then retry.</p>
+    } @else if (table(); as table) {
+      <h2>The table is ready</h2>
+      <ul>
+        @for (party of parties; track party) {
+          <li [attr.data-party]="party">
+            <a
+              [routerLink]="['/table', table.tableId]"
+              [fragment]="table.invites[party]"
+              target="_blank"
+              >Invitation for the {{ party }}</a
+            >
+          </li>
+        }
+      </ul>
+      <p>
+        Send each side its own link and nothing else. A link seats the first person to open it, and
+        shows them the brief of that side.
+      </p>
+    }
+  </div>
+</main>
