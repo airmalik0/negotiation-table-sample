@@ -7,7 +7,8 @@ import type { TableStore } from './table-store.ts';
 
 /**
  * `POST /api/tables` sets up a table and returns its two invitations. It takes no input, and the
- * caller learns no brief, but it is open to anyone: the capacity of the store is the only limit.
+ * caller learns no brief, but it is open to anyone: only the capacity of the store and the
+ * lifetime of idle tables bound it. A real service needs a host login and a rate limit here.
  */
 export function hostApi(store: TableStore): RequestListener {
   return (request, response) => {

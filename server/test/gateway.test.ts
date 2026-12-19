@@ -4,6 +4,7 @@ import { after, afterEach, before, describe, it } from 'node:test';
 import type { CreatedTable, Handshake, Party } from '@negotiation/shared/protocol';
 import type { Terms } from '@negotiation/shared/terms';
 import type { Briefs } from '../src/domain/briefs.ts';
+import { MemoryTableStore } from '../src/table-store.ts';
 import { Player, TestServer } from './harness.ts';
 
 // Values that cannot occur in the traffic by chance, so finding one means a leak.
@@ -185,6 +186,31 @@ describe('the gateway', () => {
       assert.equal((await enter(valid).sees(() => true)).you, 'buyer', 'the seat is still free');
     });
 
+    it('sends players away from a table that has expired', async (test) => {
+      let time = 0;
+      const expiring = await TestServer.start(
+        new MemoryTableStore({ idleMs: 1000, now: () => time }),
+      );
+      test.after(() => expiring.stop());
+      const table = await expiring.host();
+      const handshake = {
+        tableId: table.tableId,
+        invite: table.invites.buyer,
+        seatToken: randomUUID(),
+      };
+      const buyer = new Player(expiring.url, handshake);
+      await buyer.sees(() => true);
+
+      time = 1001;
+      await expiring.host();
+      const farewell = new Promise((resolve) => buyer.socket.once('disconnect', resolve));
+      buyer.socket.emit('move', { id: randomUUID(), move: { type: 'accept' } }, () => undefined);
+      assert.equal(await farewell, 'io server disconnect');
+
+      const returning = new Player(expiring.url, handshake);
+      assert.equal(await returning.refusal(), 'refused');
+    });
+
     it('never repeats an invitation or a seat token to anyone', async () => {
       const table = await server.host();
       const tokens = [randomUUID(), randomUUID()];
@@ -201,7 +227,7 @@ describe('the gateway', () => {
 
 describe('the host API', () => {
   it('creates tables until the server is full, and nothing else', async () => {
-    const server = await TestServer.start(1);
+    const server = await TestServer.start(new MemoryTableStore({ capacity: 1 }));
     const call = async (path: string, method: string): Promise<number> =>
       (await fetch(server.url + path, { method })).status;
 

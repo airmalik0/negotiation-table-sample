@@ -32,8 +32,7 @@ export class TestServer {
     this.#store = store;
   }
 
-  static async start(capacity?: number): Promise<TestServer> {
-    const store = new MemoryTableStore(capacity);
+  static async start(store = new MemoryTableStore()): Promise<TestServer> {
     const httpServer = createServer(hostApi(store));
     const io: TableServer = new Server(httpServer);
     attachGateway(io, store);

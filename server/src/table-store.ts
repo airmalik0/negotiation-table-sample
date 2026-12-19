@@ -6,7 +6,7 @@ export interface Change<Result> {
 }
 
 export interface TableStore {
-  /** False if there is no room for another table. */
+  /** False if there is no room for another table, even after dropping the abandoned ones. */
   create(tableId: string, table: Table): Promise<boolean>;
   read(tableId: string): Promise<Table | undefined>;
   /**
@@ -19,22 +19,37 @@ export interface TableStore {
   ): Promise<Result | undefined>;
 }
 
-export class MemoryTableStore implements TableStore {
-  readonly #tables = new Map<string, Table>();
-  readonly #capacity: number;
+interface Entry {
+  readonly table: Table;
+  readonly touchedAt: number;
+}
 
-  constructor(capacity = 1000) {
-    this.#capacity = capacity;
+interface Limits {
+  readonly capacity: number;
+  /** How long a table may sit without a move or an arrival before it can be dropped. */
+  readonly idleMs: number;
+  readonly now: () => number;
+}
+
+const DEFAULTS: Limits = { capacity: 1000, idleMs: 2 * 60 * 60 * 1000, now: Date.now };
+
+export class MemoryTableStore implements TableStore {
+  readonly #entries = new Map<string, Entry>();
+  readonly #limits: Limits;
+
+  constructor(limits: Partial<Limits> = {}) {
+    this.#limits = { ...DEFAULTS, ...limits };
   }
 
   create(tableId: string, table: Table): Promise<boolean> {
-    const hasRoom = this.#tables.size < this.#capacity;
-    if (hasRoom) this.#tables.set(tableId, table);
+    this.#dropAbandoned();
+    const hasRoom = this.#entries.size < this.#limits.capacity;
+    if (hasRoom) this.#save(tableId, table);
     return Promise.resolve(hasRoom);
   }
 
   read(tableId: string): Promise<Table | undefined> {
-    return Promise.resolve(this.#tables.get(tableId));
+    return Promise.resolve(this.#entries.get(tableId)?.table);
   }
 
   // `change` is synchronous, so on a single thread nothing can run between the read and the write.
@@ -42,11 +57,22 @@ export class MemoryTableStore implements TableStore {
     tableId: string,
     change: (table: Table) => Change<Result>,
   ): Promise<Result | undefined> {
-    const current = this.#tables.get(tableId);
-    if (!current) return Promise.resolve(undefined);
+    const entry = this.#entries.get(tableId);
+    if (!entry) return Promise.resolve(undefined);
 
-    const { table, result } = change(current);
-    this.#tables.set(tableId, table);
+    const { table, result } = change(entry.table);
+    this.#save(tableId, table);
     return Promise.resolve(result);
+  }
+
+  #save(tableId: string, table: Table): void {
+    this.#entries.set(tableId, { table, touchedAt: this.#limits.now() });
+  }
+
+  #dropAbandoned(): void {
+    const oldest = this.#limits.now() - this.#limits.idleMs;
+    for (const [tableId, { touchedAt }] of this.#entries) {
+      if (touchedAt < oldest) this.#entries.delete(tableId);
+    }
   }
 }

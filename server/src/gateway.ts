@@ -50,7 +50,10 @@ export function attachGateway(io: TableServer, store: TableStore): void {
     socket.on('move', (request: unknown, answer: unknown) => {
       if (!isCallback(answer)) return;
       handleMove(socket.data, request).then(
-        answer,
+        (result) => {
+          if (result) answer(result);
+          else socket.disconnect();
+        },
         // No answer: the client will resend, and the move id makes that safe.
         (error: unknown) => {
           console.error('move failed', error);
@@ -79,7 +82,11 @@ export function attachGateway(io: TableServer, store: TableStore): void {
     return true;
   }
 
-  async function handleMove({ tableId, party }: Seat, request: unknown): Promise<MoveResult> {
+  /** Null if the table has expired under the player. */
+  async function handleMove(
+    { tableId, party }: Seat,
+    request: unknown,
+  ): Promise<MoveResult | null> {
     const parsed = moveRequestSchema.safeParse(request);
     if (!parsed.success) return { ok: false, reason: 'malformed' };
 
@@ -91,7 +98,7 @@ export function attachGateway(io: TableServer, store: TableStore): void {
         result: played,
       };
     });
-    if (!outcome) throw new Error('the table of a seated player is gone');
+    if (!outcome) return null;
     if (!outcome.ok) return { ok: false, reason: outcome.reason };
     await publish(tableId);
     return { ok: true };
