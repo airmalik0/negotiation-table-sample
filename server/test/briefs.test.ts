@@ -33,6 +33,13 @@ describe('randomly drawn briefs', () => {
     }
   });
 
+  it('always make delivery matter most to the buyer and price to the seller', () => {
+    for (const { buyer, seller } of extremeBriefs()) {
+      assert.equal(Math.max(...Object.values(buyer.weights)), buyer.weights.delivery);
+      assert.equal(Math.max(...Object.values(seller.weights)), seller.weights.price);
+    }
+  });
+
   it('always leave a deal that both sides prefer to walking away and to splitting', () => {
     for (const briefs of extremeBriefs()) {
       for (const party of PARTIES) {

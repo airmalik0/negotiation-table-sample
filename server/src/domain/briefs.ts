@@ -14,7 +14,7 @@ export type RandomInt = (min: number, max: number) => number;
  * narrow enough for an acceptable deal to exist whatever comes up (see the test).
  */
 export function drawBriefs(randomInt: RandomInt): Briefs {
-  const buyer = { price: randomInt(25, 41), delivery: randomInt(35, 51) };
+  const buyer = { price: randomInt(25, 36), delivery: randomInt(40, 51) };
   const seller = { price: randomInt(50, 61), warranty: randomInt(15, 26) };
   return {
     buyer: {
