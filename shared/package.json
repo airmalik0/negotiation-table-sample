@@ -1,0 +1,13 @@
+{
+  "name": "@negotiation/shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc"
+  },
+  "exports": {
+    "./protocol": "./src/protocol.ts",
+    "./terms": "./src/terms.ts"
+  }
+}
